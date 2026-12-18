@@ -11,3 +11,66 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+model Roles {
+  ID          Int               @id @default(autoincrement())
+  RoleName    String            @unique
+  Status      String            @default("active")
+  CreatedAt   DateTime          @default(now())
+  UpdatedAt   DateTime          @updatedAt
+  CreatedBy   Int?
+  UpdatedBy   Int?
+
+  admins      Admins[]
+  permissions Role_Permission[]
+
+  @@map("Roles")
+}
+
+model Permissions {
+  ID             Int               @id @default(autoincrement())
+  PermissionName String            @unique
+  Status         String            @default("active")
+  CreatedAt      DateTime          @default(now())
+  UpdatedAt      DateTime          @updatedAt
+  CreatedBy      Int?
+  UpdatedBy      Int?
+
+  roles          Role_Permission[]
+
+  @@map("Permissions")
+}
+
+model Role_Permission {
+  ID           Int         @id @default(autoincrement())
+  PermissionID Int
+  RoleID       Int
+
+  permission   Permissions @relation(fields: [PermissionID], references: [ID], onDelete: Cascade)
+  role         Roles       @relation(fields: [RoleID], references: [ID], onDelete: Cascade)
+
+  @@unique([RoleID, PermissionID])
+  @@map("Role_Permission")
+}
+
+model Admins {
+  ID        Int      @id @default(autoincrement())
+  AdminName String   @unique
+  Fname     String?
+  Lname     String?
+  Email     String   @unique
+  Password  String
+  Image     String?
+  Phone     String?
+  Address   String?  @map("Addresss")
+  RoleId    Int
+  Status    String   @default("active")
+  CreatedAt DateTime @default(now())
+  UpdatedAt DateTime @updatedAt
+  CreatedBy Int?
+  UpdatedBy Int?
+
+  role      Roles    @relation(fields: [RoleId], references: [ID])
+
+  @@map("Admins")
+}
