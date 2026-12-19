@@ -59,27 +59,27 @@ export const GetAllRoleController = async (req: Request, res: Response) => {
       take: 10,
       skip: 0
     }
-   
-    if(req.query.createdAt) {
+
+    if (req.query.createdAt) {
       query.orderBy.CreatedAt = String(req.query.createdAt);
     };
 
-    if(String(req.query.search) !== '') {
+    if (String(req.query.search) !== '') {
       query.where.RoleName = {
         contains: String(req.query.search), mode: "insensitive"
       }
     };
 
-    if(String(req.query.status) !== "all") {
+    if (String(req.query.status) !== "all") {
       query.where.Status = String(req.query.status);
     }
-    
+
     const totalRoles = await prisma.roles.count(query);
-    
+
     const ansPagination = funcPagination(Number(totalRoles), Number(req.query.limit), Number(req.query.page));
     query.take = Number(req.query.limit);
     query.skip = Number(ansPagination.skip);
-    
+
     const roles = await prisma.roles.findMany(query);
 
     res.status(200).json({
@@ -93,5 +93,98 @@ export const GetAllRoleController = async (req: Request, res: Response) => {
       status: false,
       msg: "Server error!"
     });
+  }
+}
+
+export const GetRoleController = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const roleDetail = await prisma.roles.findUnique({
+      where: {
+        ID: Number(id)
+      },
+      include: {
+        permissions: {
+          include: { permission: true },
+        }
+      }
+    });
+
+    if (!roleDetail) {
+      return res.status(404).json({
+        status: false,
+        msg: "Role not found!"
+      })
+    }
+
+    res.status(200).json({
+      status: true,
+      data: roleDetail
+    })
+  } catch (error) {
+    console.log(error);
+    res.status(400).json({
+      status: false,
+      msg: "Server error!"
+    })
+  }
+}
+
+export const PutRoleController = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const checkRole = await prisma.roles.findUnique({
+      where: {
+        ID: Number(id),
+      }
+    });
+
+    if(!checkRole) {
+      return res.status(404).json({
+        status: false,
+        msg: "Role not found!"
+      })
+    };
+
+    await prisma.$transaction(async (tx) => {
+      await tx.roles.update({
+        where: {
+          ID: Number(id)
+        },
+        data: {
+          RoleName: req.body.RoleName,
+          Status: req.body.Status
+        }
+      });
+
+      await tx.role_Permission.deleteMany({
+        where: {
+          RoleID: Number(id)
+        }
+      });
+
+      if (req.body.permissions.length > 0) {
+        await tx.role_Permission.createMany({
+          data: req.body.permissions.map((permissionId: any) => ({
+            RoleID: Number(id),
+            PermissionID: permissionId.ID,
+          })),
+          skipDuplicates: true,
+        });
+      }
+    });
+
+    res.status(200).json({
+      status: true,
+      msg: "Role has updated!"
+    })
+  } catch (error) {
+    console.log(error);
+    res.status(404).json({
+      status: false,
+      msg: "Server error!"
+    })
   }
 }
