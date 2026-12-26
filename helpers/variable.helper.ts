@@ -3,3 +3,5 @@ export const permissionNames = [
   "role_read", "role_create", "role_update", "role_delete",
   "permission_read",
 ];
+
+export const deleted = "deleted"

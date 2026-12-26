@@ -1,6 +1,6 @@
 import { type Request, type Response } from "express";
 import { prisma } from "../../configs/db.config.ts";
-import { permissionNames } from "../../helpers/variable.helper.ts";
+import { deleted, permissionNames } from "../../helpers/variable.helper.ts";
 import { funcPagination } from "../../helpers/pagination.hepler.ts";
 export const PostRoleController = async (req: Request, res: Response) => {
   try {
@@ -52,7 +52,11 @@ export const PostRoleController = async (req: Request, res: Response) => {
 export const GetAllRoleController = async (req: Request, res: Response) => {
   try {
     const query: any = {
-      where: {},
+      where: {
+        NOT: {
+          Status: deleted
+        }
+      },
       orderBy: {
         CreatedAt: "desc"
       },
@@ -102,7 +106,10 @@ export const GetRoleController = async (req: Request, res: Response) => {
 
     const roleDetail = await prisma.roles.findUnique({
       where: {
-        ID: Number(id)
+        ID: Number(id),
+        NOT: {
+          Status: deleted
+        }
       },
       include: {
         permissions: {
@@ -138,6 +145,9 @@ export const PutRoleController = async (req: Request, res: Response) => {
     const checkRole = await prisma.roles.findUnique({
       where: {
         ID: Number(id),
+        NOT: {
+          Status: deleted
+        }
       }
     });
 
@@ -183,6 +193,48 @@ export const PutRoleController = async (req: Request, res: Response) => {
   } catch (error) {
     console.log(error);
     res.status(404).json({
+      status: false,
+      msg: "Server error!"
+    })
+  }
+}
+
+export const DeleteRoleController = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    const role = await prisma.roles.findUnique({
+      where: {
+        ID: Number(id),
+        Status: "deleted"
+      }
+    });
+
+    if(role) {
+      return res.status(404).json({
+        status: false,
+        msg: "Role not found!"
+      })
+    };
+
+    await prisma.$transaction(async (tx) => {
+      await tx.roles.update({
+        data: {
+          Status: "deleted"
+        },
+        where: {
+          ID: Number(id)
+        }
+      })
+    });
+
+    res.status(200).json({
+      status: true,
+      msg: "Role has been deleted!"
+    })
+  } catch (error) {
+    console.log(error);
+    res.status(400).json({
       status: false,
       msg: "Server error!"
     })
