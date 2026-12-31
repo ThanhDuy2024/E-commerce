@@ -55,7 +55,7 @@ export const GetPermissionController = async (req: Request, res: Response) => {
       }
     });
 
-    if(!permission) {
+    if (!permission) {
       return res.status(200).json({
         status: false,
         msg: "Permission not found!"
@@ -86,13 +86,13 @@ export const PutPermissionController = async (req: Request, res: Response) => {
       }
     });
 
-    if(!permission) {
+    if (!permission) {
       return res.status(404).json({
         status: false,
         msg: "Permission not found!"
       })
     }
- 
+
     await prisma.permissions.update({
       where: {
         ID: Number(id)
@@ -104,6 +104,40 @@ export const PutPermissionController = async (req: Request, res: Response) => {
     res.status(200).json({
       status: true,
       msg: "Permission has updated!"
+    })
+  } catch (error) {
+    console.log(error);
+    res.status(400).json({
+      status: false,
+      msg: "Server error!"
+    })
+  }
+}
+
+export const DeletePermissionController = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+
+    await prisma.$transaction(async (tx) => {
+      await tx.role_Permission.deleteMany({
+        where: {
+          PermissionID: Number(id)
+        }
+      });
+
+      await tx.permissions.update({
+        where: {
+          ID: Number(id),
+        },
+        data: {
+          Status: "deleted"
+        }
+      })
+    });
+
+    res.status(200).json({
+      status: true,
+      msg: "Permission has deleted!"
     })
   } catch (error) {
     console.log(error);
