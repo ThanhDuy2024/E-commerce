@@ -49,6 +49,71 @@ export const PostRoleController = async (req: Request, res: Response) => {
   }
 }
 
+export const PostRoleV1Controller = async (req: Request, res: Response) => {
+  try {
+    const { roleName, permissions } = req.body;
+
+    const permissionIds: number[] = Array.isArray(permissions)
+      ? Array.from(
+        new Set(
+          permissions
+            .map((p) => Number(p?.ID))
+            .filter((id) => Number.isInteger(id) && id > 0)
+        )
+      )
+      : [];
+
+    if (Array.isArray(permissions) && permissions.length > 0 && permissionIds.length !== permissions.length) {
+      return res.status(400).json({
+        status: false,
+        msg: "Invalid permission IDs!",
+      });
+    }
+
+    if (permissionIds.length > 0) {
+      const existingPermissions = await prisma.permissions.findMany({
+        where: { ID: { in: permissionIds } },
+        select: { ID: true },
+      });
+
+      const existingIds = new Set(existingPermissions.map((item) => item.ID));
+      const missingIds = permissionIds.filter((id) => !existingIds.has(id));
+
+      if (missingIds.length > 0) {
+        return res.status(400).json({
+          status: false,
+          msg: `Permissions not found: ${missingIds.join(", ")}`,
+        });
+      }
+    }
+
+    await prisma.roles.create({
+      data: {
+        RoleName: roleName,
+        Status: "active",
+        ...(Array.isArray(permissions) && permissions.length > 0 && {
+          permissions: {
+            create: permissions.map((p) => ({
+              PermissionID: Number(p.ID),
+            })),
+          },
+        }),
+      },
+    });
+
+    res.status(200).json({
+      status: true,
+      msg: "Role has created!"
+    })
+  } catch (error) {
+    console.log(error);
+    res.status(400).json({
+      status: false,
+      msg: "Server error!"
+    })
+  }
+}
+
 export const GetAllRoleController = async (req: Request, res: Response) => {
   try {
     const query: any = {
@@ -151,7 +216,7 @@ export const PutRoleController = async (req: Request, res: Response) => {
       }
     });
 
-    if(!checkRole) {
+    if (!checkRole) {
       return res.status(404).json({
         status: false,
         msg: "Role not found!"
@@ -210,7 +275,7 @@ export const DeleteRoleController = async (req: Request, res: Response) => {
       }
     });
 
-    if(role) {
+    if (role) {
       return res.status(404).json({
         status: false,
         msg: "Role not found!"
