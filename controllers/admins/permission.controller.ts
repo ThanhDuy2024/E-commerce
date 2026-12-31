@@ -74,3 +74,42 @@ export const GetPermissionController = async (req: Request, res: Response) => {
     })
   }
 }
+
+export const PutPermissionController = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { PermissionName } = req.body;
+
+    const permission = await prisma.permissions.findUnique({
+      where: {
+        ID: Number(id)
+      }
+    });
+
+    if(!permission) {
+      return res.status(404).json({
+        status: false,
+        msg: "Permission not found!"
+      })
+    }
+ 
+    await prisma.permissions.update({
+      where: {
+        ID: Number(id)
+      },
+      data: {
+        PermissionName: PermissionName
+      }
+    });
+    res.status(200).json({
+      status: true,
+      msg: "Permission has updated!"
+    })
+  } catch (error) {
+    console.log(error);
+    res.status(400).json({
+      status: false,
+      msg: "Server error!"
+    })
+  }
+}
