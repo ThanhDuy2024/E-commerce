@@ -1,6 +1,13 @@
-import { Router, type Request, type Response } from "express";
-import { GetAdminAccountController } from "../../controllers/admins/adminAccount.controller.ts";
+import { Router } from "express";
+import { 
+  AdminAccountLoginController, 
+  AdminAccountRegisterController, 
+  GetAdminAccountController } 
+from "../../controllers/admins/adminAccount.controller.ts";
+import { adminMiddleware } from "../../middlewares/admin.middleware.ts";
 const router = Router();
 
-router.get("/", GetAdminAccountController)
+router.post("/register", AdminAccountRegisterController);
+router.post("/login", AdminAccountLoginController);
+router.get("/", adminMiddleware, GetAdminAccountController);
 export default router;
